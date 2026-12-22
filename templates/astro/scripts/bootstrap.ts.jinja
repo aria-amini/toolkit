@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process'
+import { writeFileSync } from 'node:fs'
 import { basename, resolve } from 'node:path'
 
 const root = resolve(import.meta.dirname, '..')
@@ -22,6 +23,10 @@ function run(command: string, args: string[]) {
 
 run('vp', ['install'])
 
-run('pitchfork-register', [slug, '--daemon', 'dev', '--dir', root])
+// Without its own namespace, a same-named worktree of another app would share
+// this one's dev server.
+writeFileSync(resolve(root, 'pitchfork.local.toml'), `namespace = "${slug}"\n`)
+
+run('pitchfork', ['proxy', 'add', slug, '--daemon', 'dev', '--dir', root])
 
 run('pitchfork', ['start', 'dev'])
