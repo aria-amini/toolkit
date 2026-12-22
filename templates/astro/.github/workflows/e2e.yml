@@ -57,14 +57,18 @@ jobs:
           if [ "${{ github.event_name }}" = "push" ]; then
             url=$(grep -oE "site: '[^']+'" astro.config.ts | sed -E "s/site: '([^']+)'/\1/")
           else
-            # The build for this commit succeeded, so the Preview alias in
-            # Cloudflare's PR comment serves it. The comment's per-commit table
-            # can lag behind the check run.
+            # Cloudflare embeds base64-encoded deployment records in its PR
+            # comment. Wait for this commit's URL if the comment lags the build.
             for attempt in $(seq 1 30); do
               url=$(gh api "repos/$REPO/issues/$PR_NUMBER/comments" --paginate \
-                --jq '.[] | select(.user.login == "cloudflare-workers-and-pages[bot]") | .body' \
-                | grep -oE "Preview URL: https://[^ ]+" \
-                | head -n1 | sed 's/Preview URL: //')
+                | jq -r --arg sha "$SHA" '
+                    .[] | select(.user.login == "cloudflare-workers-and-pages[bot]")
+                    | .body | capture("^\\[cloudflare-bot-data\\]: #(?<data>\\S+)")
+                    | .data | @base64d | fromjson
+                    | .rows[]? | select(.commit_hash == $sha and .status == "Deployed")
+                    | .deployment_urls[]?
+                    | select(test("^https://[a-z0-9.-]+\\.workers\\.dev\\z"))
+                  ' | head -n1)
               [ -n "$url" ] && break
               echo "attempt $attempt: no Preview URL yet"
               sleep 10
