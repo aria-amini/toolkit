@@ -43,6 +43,10 @@ function createAuth() {
 			schema: { account, session, user, verification },
 		}),
 		emailAndPassword: { enabled: true, autoSignIn: true },
+		// Answers session reads from a signed cookie instead of the database.
+		// Signing out clears it; a session revoked from another device lasts up
+		// to five more minutes.
+		session: { cookieCache: { enabled: true, maxAge: 5 * 60 } },
 {%- if google_auth %}
 		plugins:
 			env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET
