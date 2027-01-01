@@ -3,6 +3,12 @@ node = "24"
 "npm:vite-plus" = "latest"
 pnpm = "12"
 
+# The npm `vp` runs tests and checks with its own copies of the tools, not the
+# versions this project pins. Once packages are installed, this puts the
+# project's own `vp` first; the one above is for the first `vp i`.
+[env]
+_.path = ["node_modules/.bin"]
+
 [tasks.bootstrap]
 description = "Install dependencies and start the Astro dev server"
 run = "node scripts/bootstrap.ts"
